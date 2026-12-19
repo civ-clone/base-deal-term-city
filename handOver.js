@@ -58,6 +58,8 @@ const handOver = (game, city, to) => {
         .forEach((cityBuild) => {
         cityBuild.setAuto(false);
         cityBuild.clearQueue();
+        // Or it would be locked again if it ever came back.
+        cityBuild.setLocked(false);
         cityBuild.revalidate();
         // Either may cost its new owner more or less.
         cityBuild.reprice();

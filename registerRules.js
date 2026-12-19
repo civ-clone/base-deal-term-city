@@ -44,7 +44,8 @@ const register = (game) => {
         return given === 0 || citiesOf(player).length > given;
     }))), 
     // Before anything else on the deal: a unit given or withdrawn goes to its owner's nearest city, and would go with
-    //  that if it were given afterwards.
+    //  that if it were given afterwards. An advance given with it comes after too, so what the city was building isn't kept
+    //  if only that advance allows it.
     new TermOrder_1.default('base-deal-term-city:order', (0, criteria_1.termIs)(CityTerm_1.default), new Effect_1.default(() => carryOut_1.Order.Treaty - 1)), new TermCarriedOut_1.default('base-deal-term-city:carried-out', (0, criteria_1.termIs)(CityTerm_1.default), new Effect_1.default((term) => (0, handOver_1.handOver)(game, term.city(), term.to()))));
 };
 exports.register = register;

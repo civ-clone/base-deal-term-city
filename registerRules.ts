@@ -74,7 +74,8 @@ export const register = (game: Game): void => {
       )
     ),
     // Before anything else on the deal: a unit given or withdrawn goes to its owner's nearest city, and would go with
-    //  that if it were given afterwards.
+    //  that if it were given afterwards. An advance given with it comes after too, so what the city was building isn't kept
+    //  if only that advance allows it.
     new TermOrder(
       'base-deal-term-city:order',
       termIs(CityTerm),

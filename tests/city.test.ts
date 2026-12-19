@@ -21,11 +21,12 @@ import PlayerWorld from '@civ-clone/core-player-world/PlayerWorld';
 import Term from '@civ-clone/core-deal/Term';
 import TermCarriedOut from '@civ-clone/core-deal/Rules/TermCarriedOut';
 import TermInRules from '@civ-clone/core-deal/Rules/TermInRules';
+import TermOrder from '@civ-clone/core-deal/Rules/TermOrder';
 import Tiles from '@civ-clone/core-city/Rules/Tiles';
 import Transferred from '@civ-clone/core-city/Rules/Transferred';
 import Unit from '@civ-clone/core-unit/Unit';
 import Yield from '@civ-clone/core-yield/Yield';
-import { carryOut } from '@civ-clone/core-deal/carryOut';
+import { Order, carryOut } from '@civ-clone/core-deal/carryOut';
 import { checkDeal } from '@civ-clone/core-deal/settle';
 import { choicesOf } from '@civ-clone/core-deal/terms';
 import { expect } from 'chai';
@@ -191,6 +192,7 @@ describe('CityTerm', (): void => {
       build.build(Item as any);
       build.enqueue(Chariot as any);
       build.setAuto(true);
+      build.setLocked(true);
 
       return build;
     });
@@ -202,11 +204,16 @@ describe('CityTerm', (): void => {
         build.building()?.item() ?? null,
         build.auto(),
         build.queued(),
+        build.locked(),
       ])
     ).eql([
-      [b, null, false, []],
-      [b, Chariot, false, []],
+      [b, null, false, [], false],
+      [b, Chariot, false, [], false],
     ]);
+
+    // Nor is it locked again for its first owner, if they get it back.
+    builds.forEach((build) => handOver(game, build.city(), a));
+    expect(builds.map((build) => build.locked())).eql([false, false]);
   });
 
   it('costs what it does its new owner, to build in and to grow', async (): Promise<void> => {
@@ -263,21 +270,35 @@ describe('CityTerm', (): void => {
       had: Player[] = [];
 
     class Other extends Term {}
+    // As a treaty is.
+    class First extends Term {}
 
     city(a, 1, 1);
     game.rules.register(
+      new TermOrder(
+        new Criterion((term: Term) => term instanceof First),
+        new Effect((): number => Order.Treaty)
+      ),
       new TermCarriedOut(
-        new Criterion((term: Term) => term instanceof Other),
+        new Criterion(
+          (term: Term) => term instanceof Other || term instanceof First
+        ),
         new Effect(() => {
           had.push(given.player());
         })
       )
     );
     await carryOut(
-      new Deal(b, a, new Other(b, a), new CityTerm(a, b, given)),
+      new Deal(
+        b,
+        a,
+        new Other(b, a),
+        new First(b, a),
+        new CityTerm(a, b, given)
+      ),
       game.rules
     );
-    expect(had).eql([b]);
+    expect(had).eql([b, b]);
   });
 
   it('isn’t handed to whoever has it, nor once it is gone', async (): Promise<void> => {
