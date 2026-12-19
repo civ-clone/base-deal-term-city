@@ -3,8 +3,10 @@ import {
   generateWorld,
 } from '@civ-clone/core-world/tests/lib/buildWorld';
 import Build from '@civ-clone/core-city-build/Rules/Build';
+import BuildCost from '@civ-clone/core-city-build/Rules/BuildCost';
 import City from '@civ-clone/core-city/City';
 import CityBuild from '@civ-clone/core-city-build/CityBuild';
+import CityGrowth from '@civ-clone/core-city-growth/CityGrowth';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import CityTerm from '../CityTerm';
 import Captured from '@civ-clone/core-city/Rules/Captured';
@@ -12,16 +14,22 @@ import Criterion from '@civ-clone/core-rule/Criterion';
 import Deal from '@civ-clone/core-deal/Deal';
 import Effect from '@civ-clone/core-rule/Effect';
 import Game from '@civ-clone/core-game/Game';
+import GrowthCost from '@civ-clone/core-city-growth/Rules/Cost';
 import Palace from '@civ-clone/base-city-improvement-palace/Palace';
 import Player from '@civ-clone/core-player/Player';
 import PlayerWorld from '@civ-clone/core-player-world/PlayerWorld';
+import Term from '@civ-clone/core-deal/Term';
+import TermCarriedOut from '@civ-clone/core-deal/Rules/TermCarriedOut';
 import TermInRules from '@civ-clone/core-deal/Rules/TermInRules';
 import Tiles from '@civ-clone/core-city/Rules/Tiles';
+import Transferred from '@civ-clone/core-city/Rules/Transferred';
 import Unit from '@civ-clone/core-unit/Unit';
+import Yield from '@civ-clone/core-yield/Yield';
 import { carryOut } from '@civ-clone/core-deal/carryOut';
 import { checkDeal } from '@civ-clone/core-deal/settle';
 import { choicesOf } from '@civ-clone/core-deal/terms';
 import { expect } from 'chai';
+import { handOver } from '../handOver';
 import register from '../registerRules';
 
 class Chariot extends Unit {}
@@ -199,6 +207,90 @@ describe('CityTerm', (): void => {
       [b, null, false, []],
       [b, Chariot, false, []],
     ]);
+  });
+
+  it('costs what it does its new owner, to build in and to grow', async (): Promise<void> => {
+    const { a, city, game, give } = await setUp();
+
+    city(a, 1, 1);
+    game.rules.register(
+      new Build(new Effect(() => new Criterion(() => true)) as any),
+      new BuildCost(
+        new Effect(
+          (item: unknown, one: City) => new Yield(one.player() === a ? 40 : 24)
+        ) as any
+      ),
+      new GrowthCost(
+        new Effect((growth: CityGrowth) =>
+          growth.city().player() === a ? 20 : 12
+        )
+      )
+    );
+    game.availableCityBuildItems.register(Chariot as any);
+
+    const given = city(a, 8, 8),
+      build = game.cityBuilds.getByCity(given),
+      growth = new CityGrowth(given, game.rules),
+      costs = () => [build.cost().value(), growth.cost().value()];
+
+    game.cityGrowth.register(growth);
+    build.build(Chariot as any);
+    expect(costs()).eql([40, 20]);
+    await give(given);
+    expect(costs()).eql([24, 12]);
+  });
+
+  it('is on its new owner’s map before the rules that follow a transfer', async (): Promise<void> => {
+    const { a, b, city, game, give, seen } = await setUp(),
+      given = city(a, 8, 8),
+      known: boolean[] = [];
+
+    city(a, 1, 1);
+    game.rules.register(
+      new Transferred(
+        new Effect((one: City) => {
+          known.push(seen(b).includes(one.tile()));
+        })
+      )
+    );
+    await give(given);
+    expect(known).eql([true]);
+  });
+
+  it('goes before anything else, whoever puts the deal', async (): Promise<void> => {
+    const { a, b, city, game } = await setUp(),
+      given = city(a, 8, 8),
+      had: Player[] = [];
+
+    class Other extends Term {}
+
+    city(a, 1, 1);
+    game.rules.register(
+      new TermCarriedOut(
+        new Criterion((term: Term) => term instanceof Other),
+        new Effect(() => {
+          had.push(given.player());
+        })
+      )
+    );
+    await carryOut(
+      new Deal(b, a, new Other(b, a), new CityTerm(a, b, given)),
+      game.rules
+    );
+    expect(had).eql([b]);
+  });
+
+  it('isn’t handed to whoever has it, nor once it is gone', async (): Promise<void> => {
+    const { a, b, city, game } = await setUp(),
+      [kept, gone] = [city(a, 1, 1), city(a, 8, 8)];
+
+    let told = 0;
+
+    game.engine.on('city:transferred', () => told++);
+    gone.destroy();
+    handOver(game, kept, a);
+    handOver(game, gone, b);
+    expect([told, gone.player()]).eql([0, a]);
   });
 
   it('is one of its giver’s, still standing, and not their capital', async (): Promise<void> => {

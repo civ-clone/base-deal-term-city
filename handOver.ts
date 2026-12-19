@@ -38,22 +38,29 @@ export const unitsOf = (
  *
  * A unit homed in it but away stays its owner's, homed in the nearest of the cities they have left. What its last owner
  *  had it do ends: it isn't on Auto, has nothing queued, and goes on with what it was building only if its new owner
- *  could build that. They see the tiles it can work. `city:transferred` is emitted, with who has it and who had it.
+ *  could build that, at their price. They see the tiles it can work. `city:transferred` is emitted, with who has it and who had it.
+ *
+ * Whether the city may be given is for whoever calls it: nothing here keeps its owner a capital, or any city at all.
  */
 export const handOver = (game: Game, city: City, to: Player): void => {
-  const from = city.player(),
-    { inside, away } = unitsOf(game, city);
+  const from = city.player();
 
+  if (city.destroyed() || from === to) {
+    return;
+  }
+
+  const { inside, away } = unitsOf(game, city);
+
+  // Seen before anything works out what its new owner can do there, as the rules of a transfer do.
+  game.playerWorlds
+    .getBy('player', to)
+    .forEach((world) => world.register(city.tile(), ...city.tiles().entries()));
   city.transfer(to);
 
   const left = game.cities
     .getByPlayer(from)
     .filter((other) => !other.destroyed());
 
-  // Seen before anything works out what its new owner can do there.
-  game.playerWorlds
-    .getBy('player', to)
-    .forEach((world) => world.register(city.tile(), ...city.tiles().entries()));
   inside.forEach((unit) => unit.transfer(to, city));
   away.forEach((unit) => unit.setCity(nearestTo(unit, left) as City));
   // Not in a game that has no building.
@@ -64,7 +71,10 @@ export const handOver = (game: Game, city: City, to: Player): void => {
       cityBuild.setAuto(false);
       cityBuild.clearQueue();
       cityBuild.revalidate();
+      // Either may cost its new owner more or less.
+      cityBuild.reprice();
     });
+  game.cityGrowth.getBy('city', city).forEach((growth) => growth.setCost());
 
   game.engine.emit('city:transferred', city, to, from);
 };

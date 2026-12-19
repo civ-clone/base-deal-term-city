@@ -9,6 +9,8 @@ const Palace_1 = require("@civ-clone/base-city-improvement-palace/Palace");
 const TermCarriedOut_1 = require("@civ-clone/core-deal/Rules/TermCarriedOut");
 const TermChoices_1 = require("@civ-clone/core-deal/Rules/TermChoices");
 const TermValid_1 = require("@civ-clone/core-deal/Rules/TermValid");
+const TermOrder_1 = require("@civ-clone/core-deal/Rules/TermOrder");
+const carryOut_1 = require("@civ-clone/core-deal/carryOut");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const handOver_1 = require("./handOver");
 /**
@@ -40,7 +42,10 @@ const register = (game) => {
             .filter((term) => term instanceof CityTerm_1.default).length;
         // Not counting any they would get: a deal isn't a way to change places.
         return given === 0 || citiesOf(player).length > given;
-    }))), new TermCarriedOut_1.default('base-deal-term-city:carried-out', (0, criteria_1.termIs)(CityTerm_1.default), new Effect_1.default((term) => (0, handOver_1.handOver)(game, term.city(), term.to()))));
+    }))), 
+    // Before anything else on the deal: a unit given or withdrawn goes to its owner's nearest city, and would go with
+    //  that if it were given afterwards.
+    new TermOrder_1.default('base-deal-term-city:order', (0, criteria_1.termIs)(CityTerm_1.default), new Effect_1.default(() => carryOut_1.Order.Treaty - 1)), new TermCarriedOut_1.default('base-deal-term-city:carried-out', (0, criteria_1.termIs)(CityTerm_1.default), new Effect_1.default((term) => (0, handOver_1.handOver)(game, term.city(), term.to()))));
 };
 exports.register = register;
 // The plugin loader imports each package for this side effect.

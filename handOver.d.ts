@@ -19,7 +19,9 @@ export declare const unitsOf: (
  *
  * A unit homed in it but away stays its owner's, homed in the nearest of the cities they have left. What its last owner
  *  had it do ends: it isn't on Auto, has nothing queued, and goes on with what it was building only if its new owner
- *  could build that. They see the tiles it can work. `city:transferred` is emitted, with who has it and who had it.
+ *  could build that, at their price. They see the tiles it can work. `city:transferred` is emitted, with who has it and who had it.
+ *
+ * Whether the city may be given is for whoever calls it: nothing here keeps its owner a capital, or any city at all.
  */
 export declare const handOver: (game: Game, city: City, to: Player) => void;
 export default handOver;

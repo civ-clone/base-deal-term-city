@@ -11,6 +11,8 @@ import Term from '@civ-clone/core-deal/Term';
 import TermCarriedOut from '@civ-clone/core-deal/Rules/TermCarriedOut';
 import TermChoices from '@civ-clone/core-deal/Rules/TermChoices';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
+import TermOrder from '@civ-clone/core-deal/Rules/TermOrder';
+import { Order } from '@civ-clone/core-deal/carryOut';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import { handOver } from './handOver';
 
@@ -70,6 +72,13 @@ export const register = (game: Game): void => {
           return given === 0 || citiesOf(player).length > given;
         })
       )
+    ),
+    // Before anything else on the deal: a unit given or withdrawn goes to its owner's nearest city, and would go with
+    //  that if it were given afterwards.
+    new TermOrder(
+      'base-deal-term-city:order',
+      termIs(CityTerm),
+      new Effect((): number => Order.Treaty - 1)
     ),
     new TermCarriedOut(
       'base-deal-term-city:carried-out',

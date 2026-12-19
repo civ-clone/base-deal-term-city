@@ -25,10 +25,12 @@
     "ts:compile": "tsc --build tsconfig.json"
   },
   "devDependencies": {
+    "@civ-clone/core-city-growth": "^0.1.0",
     "@civ-clone/core-city-improvement": "^0.1.9",
     "@civ-clone/core-player-world": "^0.1.0",
     "@civ-clone/core-world": "^0.1.27",
     "@civ-clone/core-world-generator": "^0.1.6",
+    "@civ-clone/core-yield": "^0.1.0",
     "@types/chai": "^4.3.4",
     "@types/mocha": "^10.0.1",
     "@types/node": "^18.15.0",
