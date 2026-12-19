@@ -1,0 +1,53 @@
+{
+  "name": "@civ-clone/base-deal-term-city",
+  "version": "0.1.0",
+  "description": "A city as a term of a deal in civ-clone.",
+  "main": "index.js",
+  "files": [
+    "*.js",
+    "*.d.ts",
+    "*.js.map",
+    "*.ts"
+  ],
+  "repository": "git@github.com:civ-clone/base-deal-term-city.git",
+  "keywords": [
+    "typescript",
+    "civilization"
+  ],
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "private": false,
+  "scripts": {
+    "build": "npm run ts:compile && npm run prettier:format",
+    "prettier:check": "prettier --config .prettierrc --check '**/*.ts'",
+    "prettier:format": "prettier --config .prettierrc '**/*.ts' --write",
+    "test": "ts-mocha ./tests/*.test.ts",
+    "ts:compile": "tsc --build tsconfig.json"
+  },
+  "devDependencies": {
+    "@civ-clone/core-city-growth": "^0.1.0",
+    "@civ-clone/core-city-improvement": "^0.1.9",
+    "@civ-clone/core-player-world": "^0.1.0",
+    "@civ-clone/core-world": "^0.1.27",
+    "@civ-clone/core-world-generator": "^0.1.6",
+    "@civ-clone/core-yield": "^0.1.0",
+    "@types/chai": "^4.3.4",
+    "@types/mocha": "^10.0.1",
+    "@types/node": "^18.15.0",
+    "chai": "^4.3.7",
+    "mocha": "^10.2.0",
+    "prettier": "^2.8.8",
+    "ts-mocha": "^10.0.0",
+    "typescript": "^4.9.5"
+  },
+  "dependencies": {
+    "@civ-clone/base-city-improvement-palace": "^0.1.0",
+    "@civ-clone/core-city": "^0.1.28",
+    "@civ-clone/core-city-build": "^0.1.28",
+    "@civ-clone/core-deal": "^0.1.0",
+    "@civ-clone/core-game": "^0.1.20",
+    "@civ-clone/core-player": "^0.1.10",
+    "@civ-clone/core-rule": "^0.1.13",
+    "@civ-clone/core-unit": "^0.1.36"
+  }
+}
