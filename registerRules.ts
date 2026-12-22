@@ -1,3 +1,4 @@
+import canGainCity from '@civ-clone/core-city/lib/canGainCity';
 import { choosing, termIs } from '@civ-clone/core-deal/criteria';
 import City from '@civ-clone/core-city/City';
 import CityTerm from './CityTerm';
@@ -44,7 +45,12 @@ export const register = (game: Game): void => {
 
         return cities.length > 1
           ? cities
-              .filter((city) => !isCapital(city) && hasSeen(to, city))
+              .filter(
+                (city) =>
+                  !isCapital(city) &&
+                  hasSeen(to, city) &&
+                  canGainCity(city, to, game.rules)
+              )
               .map((city) => new CityTerm(from, to, city))
           : [];
       })
@@ -56,7 +62,10 @@ export const register = (game: Game): void => {
         const city = (term as CityTerm).city();
 
         return (
-          city.player() === term.from() && !city.destroyed() && !isCapital(city)
+          city.player() === term.from() &&
+          !city.destroyed() &&
+          !isCapital(city) &&
+          canGainCity(city, term.to(), game.rules)
         );
       })
     ),
@@ -72,6 +81,24 @@ export const register = (game: Game): void => {
           return given === 0 || citiesOf(player).length > given;
         })
       )
+    ),
+    // Each city is let through alone by `TermValid`: a player with room for one more hasn't room for two.
+    new DealValid(
+      'base-deal-term-city:deal/valid/room',
+      new Effect((deal: Deal): boolean => {
+        const cityTerms = deal
+          .terms()
+          .filter((term): term is CityTerm => term instanceof CityTerm);
+
+        return cityTerms.every((term) =>
+          canGainCity(
+            term.city(),
+            term.to(),
+            game.rules,
+            cityTerms.filter((other) => other.to() === term.to()).length - 1
+          )
+        );
+      })
     ),
     // Before anything else on the deal: a unit given or withdrawn goes to its owner's nearest city, and would go with
     //  that if it were given afterwards. An advance given with it comes after too, so what the city was building isn't kept
