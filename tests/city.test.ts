@@ -9,6 +9,7 @@ import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import CityGrowth from '@civ-clone/core-city-growth/CityGrowth';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import CityTerm from '../CityTerm';
+import CanGainCity from '@civ-clone/core-city/Rules/CanGainCity';
 import Captured from '@civ-clone/core-city/Rules/Captured';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Deal from '@civ-clone/core-deal/Deal';
@@ -103,6 +104,49 @@ const setUp = async () => {
 };
 
 describe('CityTerm', (): void => {
+  it('is neither offered to nor valid for one who can’t have the city', async (): Promise<void> => {
+    const { a, b, city, game, offered, seen, why } = await setUp();
+
+    city(a, 2, 2);
+
+    const second = city(a, 8, 8);
+
+    seen(b).register(second.tile());
+
+    expect(offered()).to.eql([second]);
+    expect(why(second)).to.equal(null);
+
+    game.rules.register(
+      new CanGainCity(
+        new Effect((city: City, player: Player): boolean => player !== b)
+      )
+    );
+
+    expect(offered()).to.eql([]);
+    expect(why(second)).not.to.equal(null);
+  });
+
+  it('is not one of more than the other may gain at once', async (): Promise<void> => {
+    const { a, b, city, game, why } = await setUp(),
+      [, first, second] = [city(a, 1, 1), city(a, 8, 8), city(a, 12, 12)];
+
+    // Room for one more.
+    game.rules.register(
+      new CanGainCity(
+        new Effect(
+          (city: City, player: Player, alongside: number): boolean =>
+            player !== b || alongside < 1
+        )
+      )
+    );
+
+    expect([why(first), why(second), why(first, second)]).eql([
+      null,
+      null,
+      'together',
+    ]);
+  });
+
   it('gives the city as it stands, and isn’t a capture', async (): Promise<void> => {
     const { a, b, city, game, give } = await setUp(),
       [kept, given] = [city(a, 2, 2), city(a, 8, 8)],

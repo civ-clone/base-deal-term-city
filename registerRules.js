@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = void 0;
+const canGainCity_1 = require("@civ-clone/core-city/lib/canGainCity");
 const criteria_1 = require("@civ-clone/core-deal/criteria");
 const CityTerm_1 = require("./CityTerm");
 const DealValid_1 = require("@civ-clone/core-deal/Rules/DealValid");
@@ -30,12 +31,17 @@ const register = (game) => {
         const cities = citiesOf(from);
         return cities.length > 1
             ? cities
-                .filter((city) => !isCapital(city) && hasSeen(to, city))
+                .filter((city) => !isCapital(city) &&
+                hasSeen(to, city) &&
+                (0, canGainCity_1.default)(city, to, game.rules))
                 .map((city) => new CityTerm_1.default(from, to, city))
             : [];
     })), new TermValid_1.default('base-deal-term-city:valid', (0, criteria_1.termIs)(CityTerm_1.default), new Effect_1.default((term) => {
         const city = term.city();
-        return (city.player() === term.from() && !city.destroyed() && !isCapital(city));
+        return (city.player() === term.from() &&
+            !city.destroyed() &&
+            !isCapital(city) &&
+            (0, canGainCity_1.default)(city, term.to(), game.rules));
     })), new DealValid_1.default('base-deal-term-city:deal/valid/keeps-one', new Effect_1.default((deal) => deal.players().every((player) => {
         const given = deal
             .terms(player)
@@ -43,6 +49,13 @@ const register = (game) => {
         // Not counting any they would get: a deal isn't a way to change places.
         return given === 0 || citiesOf(player).length > given;
     }))), 
+    // Each city is let through alone by `TermValid`: a player with room for one more hasn't room for two.
+    new DealValid_1.default('base-deal-term-city:deal/valid/room', new Effect_1.default((deal) => {
+        const cityTerms = deal
+            .terms()
+            .filter((term) => term instanceof CityTerm_1.default);
+        return cityTerms.every((term) => (0, canGainCity_1.default)(term.city(), term.to(), game.rules, cityTerms.filter((other) => other.to() === term.to()).length - 1));
+    })), 
     // Before anything else on the deal: a unit given or withdrawn goes to its owner's nearest city, and would go with
     //  that if it were given afterwards. An advance given with it comes after too, so what the city was building isn't kept
     //  if only that advance allows it.

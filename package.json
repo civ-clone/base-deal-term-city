@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/base-deal-term-city",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A city as a term of a deal in civ-clone.",
   "main": "index.js",
   "files": [
@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@civ-clone/base-city-improvement-palace": "^0.1.0",
-    "@civ-clone/core-city": "^0.1.28",
+    "@civ-clone/core-city": "^0.1.29",
     "@civ-clone/core-city-build": "^0.1.28",
     "@civ-clone/core-deal": "^0.1.0",
     "@civ-clone/core-game": "^0.1.20",
